@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#111111">
+<title>Maya Model FBX Exporter</title>
+<style>
+  :root {
+    color-scheme: light;
+    --pink: #ff2f9f;
+    --lime: #c7ff35;
+    --black: #FFF6ED;
+    --panel: #FFFFFF;
+    --muted: #756B64;
+    --line: #E9DCD1;
+    --text: #211B18;
+    --bar: #FFFCF9;
+    --note-bg: #F2F8DF;
+    --note-text: #34421B;
+    --footer: #8C7D73;
+  }
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --black: #160D0A;
+    --panel: #21130F;
+    --muted: #C0ADA3;
+    --line: #493128;
+    --text: #F7EEE8;
+    --bar: #1B100C;
+    --note-bg: #202713;
+    --note-text: #D8E8B5;
+    --footer: #A68F82;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; min-height: 100vh; background: var(--black); color: var(--text);
+    font-family: Inter, ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif;
+    display: grid; place-items: center; padding: 28px 16px;
+  }
+  main { width: min(760px, 100%); }
+  .header-row { display: flex; justify-content: space-between; align-items: center; gap: 14px; }
+  .theme-toggle {
+    background: transparent; color: var(--text); border: 1px solid var(--line);
+    border-radius: 999px; padding: 9px 13px; white-space: nowrap;
+  }
+  .eyebrow {
+    color: var(--lime); font-size: 11px; font-weight: 800; letter-spacing: .2em;
+    text-transform: uppercase; margin: 0 0 12px;
+  }
+  h1 { margin: 0; font-size: clamp(30px, 6vw, 48px); line-height: 1.05; letter-spacing: -.04em; }
+  h1 span { color: var(--pink); }
+  .intro { color: var(--muted); line-height: 1.6; margin: 14px 0 24px; max-width: 620px; }
+  .code-card { border: 1px solid var(--line); border-radius: 16px; overflow: hidden; background: var(--panel); box-shadow: 0 14px 40px #4b2c1710; }
+  .topbar {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    padding: 13px 15px; border-bottom: 1px solid var(--line); background: var(--bar);
+  }
+  .file-label { display: flex; align-items: center; gap: 9px; color: var(--text); font-size: 13px; font-weight: 650; }
+  .python-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--lime); box-shadow: 0 0 12px #c7ff3566; }
+  .actions { display: flex; gap: 8px; }
+  button, .download {
+    border: 0; border-radius: 9px; padding: 10px 13px; cursor: pointer;
+    font: inherit; font-size: 12px; font-weight: 800; text-decoration: none;
+    transition: transform .15s ease, opacity .15s ease;
+  }
+  button:hover, .download:hover { transform: translateY(-1px); }
+  .copy { background: var(--pink); color: #16000d; }
+  .download { background: var(--lime); color: #111; }
+  pre {
+    margin: 0; padding: 20px; overflow: auto; color: #F7F1EC; background: #171513;
+    font: 13px/1.7 ui-monospace, SFMono-Regular, Consolas, monospace;
+    tab-size: 4; white-space: pre;
+  }
+  .note {
+    margin-top: 15px; padding: 13px 15px; border-left: 3px solid var(--lime);
+    background: var(--note-bg); color: var(--note-text); border-radius: 0 9px 9px 0;
+    font-size: 12px; line-height: 1.55;
+  }
+  footer { color: var(--footer); text-align: center; font-size: 11px; margin-top: 22px; }
+  @media (max-width: 430px) {
+    .topbar { align-items: flex-start; flex-direction: column; }
+    .actions { width: 100%; }
+    .actions button, .actions a { flex: 1; text-align: center; }
+    pre { padding: 15px; font-size: 12px; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <div class="header-row">
+    <p class="eyebrow">Free script · Maya tools</p>
+    <button class="theme-toggle" id="themeToggle" type="button" aria-label="Switch color theme">☾ Dark mode</button>
+  </div>
+  <h1>Maya Model <span>FBX Exporter</span></h1>
+  <p class="intro">Export each selected Maya object as its own FBX file. Copy the script or download it as a Python file.</p>
+
+  <section class="code-card" aria-label="Python script">
+    <div class="topbar">
+      <div class="file-label"><span class="python-dot"></span> maya_model_fbx_exporter.py</div>
+      <div class="actions">
+        <button class="copy" id="copyBtn" type="button">Copy code</button>
+        <a class="download" href="maya_model_fbx_exporter.py" download>Download .py</a>
+      </div>
+    </div>
+    <pre><code id="script">import maya.cmds as cmds
+import os
+import re
+
+# Choose your export folder
+export_path = r"C:\\ModularKit\\FBX"  # Change this to your preferred folder
+
+if not os.path.exists(export_path):
+    os.makedirs(export_path)
+
+# Load FBX plugin
+if not cmds.pluginInfo("fbxmaya", query=True, loaded=True):
+    cmds.loadPlugin("fbxmaya")
+
+# Get selected objects
+objects = cmds.ls(selection=True, long=True, type="transform")
+
+for obj in objects:
+    name = obj.split("|")[-1]
+    name = re.sub(r"[^\\w-]", "_", name)
+
+    file_path = os.path.join(export_path, name + ".fbx")
+
+    cmds.select(obj, replace=True)
+
+    cmds.file(
+        file_path,
+        force=True,
+        options="v=0;",
+        type="FBX export",
+        exportSelected=True
+    )
+
+print("All FBX files exported successfully!")</code></pre>
+  </section>
+
+  <div class="note">
+    <strong>Note:</strong> This is a Python script for Autodesk Maya. It must be run inside Maya (for example, in the Script Editor with the Python tab selected); this website only displays and shares the code.
+  </div>
+  <footer>Made for creators · Copy, download, and use</footer>
+</main>
+<script>
+  const themeToggle = document.getElementById('themeToggle');
+  themeToggle.addEventListener('click', () => {
+    const dark = document.documentElement.dataset.theme !== 'dark';
+    document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+    themeToggle.textContent = dark ? '☀ Light mode' : '☾ Dark mode';
+    themeToggle.setAttribute('aria-label', dark ? 'Switch to light theme' : 'Switch to dark theme');
+  });
+
+  const copyButton = document.getElementById('copyBtn');
+  const code = document.getElementById('script').textContent;
+  copyButton.addEventListener('click', async () => {
+    try {
+      await navigator.clipboard.writeText(code);
+      copyButton.textContent = 'Copied!';
+      setTimeout(() => copyButton.textContent = 'Copy code', 1600);
+    } catch (error) {
+      const area = document.createElement('textarea');
+      area.value = code;
+      document.body.appendChild(area);
+      area.select();
+      document.execCommand('copy');
+      area.remove();
+      copyButton.textContent = 'Copied!';
+      setTimeout(() => copyButton.textContent = 'Copy code', 1600);
+    }
+  });
+</script>
+</body>
+</html>
