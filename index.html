@@ -108,7 +108,7 @@ import os
 import re
 
 # Choose your export folder
-export_path = r"C:\\ModularKit\\FBX"  # Change this to your preferred folder
+export_path = r"C:\Modular kit\FBX"
 
 if not os.path.exists(export_path):
     os.makedirs(export_path)
@@ -121,8 +121,9 @@ if not cmds.pluginInfo("fbxmaya", query=True, loaded=True):
 objects = cmds.ls(selection=True, long=True, type="transform")
 
 for obj in objects:
+
     name = obj.split("|")[-1]
-    name = re.sub(r"[^\\w-]", "_", name)
+    name = re.sub(r'[^\w-]', '_', name)
 
     file_path = os.path.join(export_path, name + ".fbx")
 
